@@ -10,7 +10,7 @@ export function createBattle(host: HTMLElement, theme: number, avatars: [string,
   stage.setTheme(THEMES[theme % THEMES.length]);
   const make = (seat: 0 | 1) => {
     const left = seat === mine;
-    return new Hero(stage, avatars[seat], left ? 0x7b4dff : 0xe0407f, new T.Vector3(left ? -1.85 : 1.85, 0, 0), left ? 1.05 : -1.05, true);
+    return new Hero(stage, avatars[seat], left ? 0x7b4dff : 0xe0407f, new T.Vector3(left ? -1.85 : 1.85, 0, 0), left ? 0.7 : -0.7, true);
   };
   const heroes = [make(0), make(1)] as const;
 

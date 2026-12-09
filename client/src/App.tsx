@@ -3,7 +3,7 @@ import { AVATARS, BRAND, GAMES, KART_COLORS, KART_STYLES, type Difficulty, type 
 import { TRACKS } from '../../shared/kart';
 import { api, connectLive, disconnectLive, send, subscribe } from './net';
 import { sfx } from './audio';
-import { Logo, Modal, ReactionBar, Reactions, SoundControls, type MatchInfo, type Profile } from './ui';
+import { Avatar, CharacterPicker, Logo, Modal, ReactionBar, Reactions, SoundControls, type MatchInfo, type Profile } from './ui';
 import { enterFullscreen, toggleFullscreen } from './fullscreen';
 import Kart from './games/Kart';
 import Ztype from './games/Ztype';
@@ -73,7 +73,7 @@ function Welcome({ onDone }: { onDone: () => void }) {
           {mode === 'register' && (
             <>
               <input className="field" name="username" placeholder="Your name" maxLength={20} required />
-              <div className="grid grid-cols-6 gap-1">{AVATARS.map((a) => <button type="button" key={a} aria-pressed={a === avatar} className={`rounded-xl py-1 text-2xl ${a === avatar ? 'bg-pink-500' : 'bg-white/10'}`} onClick={() => setAvatar(a)}>{a}</button>)}</div>
+              <CharacterPicker value={avatar} onPick={setAvatar} />
             </>
           )}
           <input className="field" name="email" type="email" placeholder="Email" autoComplete="email" required />
@@ -135,7 +135,7 @@ function Settings({ data, onClose, reload, logout }: { data: Me; onClose: () => 
       <div className="flex max-h-[80dvh] flex-col gap-3 overflow-auto text-left">
         <div className="flex items-center justify-between"><h2 className="text-xl font-black">Settings</h2><button className="chip" onClick={onClose}>Close</button></div>
         <div className="flex gap-2"><input className="field !min-w-0" value={name} maxLength={20} aria-label="Your name" onChange={(e) => setName(e.target.value)} /><button className="btn-soft" onClick={() => save({ username: name })}>Save</button></div>
-        <div className="grid grid-cols-6 gap-1">{AVATARS.map((a) => <button key={a} className={`rounded-xl py-1 text-2xl ${a === data.me.avatar ? 'bg-pink-500' : 'bg-white/10'}`} onClick={() => save({ avatar: a })}>{a}</button>)}</div>
+        <CharacterPicker value={AVATARS.includes(data.me.avatar) ? data.me.avatar : 'boy'} onPick={(a) => save({ avatar: a })} />
         <p className="text-sm font-bold">Kart</p>
         <div className="flex gap-2">{KART_COLORS.map((c) => <button key={c} aria-label={`Kart colour ${c}`} className={`h-9 w-9 rounded-full ${c === data.me.kart_color ? 'ring-4 ring-white' : ''}`} style={{ background: c }} onClick={() => save({ kart_color: c })} />)}</div>
         <div className="flex gap-2">{KART_STYLES.map((s) => <button key={s} className={`btn-soft flex-1 capitalize ${s === data.me.kart_style ? '!bg-pink-500' : ''}`} onClick={() => save({ kart_style: s })}>{s}</button>)}</div>
@@ -174,8 +174,8 @@ function Dashboard({ data, presence, stats, onPick, openSettings, reload }: { da
       <header className="flex items-center justify-between">
         <Logo />
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-white/15 p-1 text-2xl" title={me.username}>{me.avatar}</span>
-          <span className="relative rounded-full bg-white/15 p-1 text-2xl" title={partner?.username ?? 'No partner'}>{partner?.avatar ?? '❔'}<span className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#1d1442] ${dot}`} /></span>
+          <span title={me.username}><Avatar who={me.avatar} size={40} /></span>
+          <span className="relative" title={partner?.username ?? 'No partner'}>{partner ? <Avatar who={partner.avatar} size={40} /> : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-xl">❔</span>}<span className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#1d1442] ${dot}`} /></span>
           <button className="chip text-lg" aria-label="Settings" onClick={openSettings}>⚙️</button>
         </div>
       </header>
@@ -398,7 +398,8 @@ export default function App() {
       {invite && (
         <Modal>
           <div className="float text-6xl">{GAMES[invite.game as GameType].icon}</div>
-          <h2 className="text-xl font-black">{invite.from.avatar} {invite.from.username} wants to play {GAMES[invite.game as GameType].name}!</h2>
+          <div className="mb-2 flex justify-center"><Avatar who={invite.from.avatar} size={72} /></div>
+          <h2 className="text-xl font-black">{invite.from.username} wants to play {GAMES[invite.game as GameType].name}!</h2>
           <div className="mt-4 flex gap-2">
             <button className="btn flex-1" data-testid="accept" onClick={() => { enterFullscreen(); send({ t: 'answer', id: invite.id, accept: true }); setInvite(null); }}>Accept</button>
             <button className="btn-soft flex-1" onClick={() => { send({ t: 'answer', id: invite.id, accept: false }); setInvite(null); }}>Decline</button>

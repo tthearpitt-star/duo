@@ -9,7 +9,8 @@ export const GAMES: Record<GameType, { name: string; blurb: string; icon: string
   spider: { name: 'Yeet the Spider', blurb: 'Music reaction chaos', icon: '🕷️' },
   ztype: { name: 'Z-Type', blurb: 'Typing space shooter', icon: '🚀' },
 };
-export const AVATARS = ['🦊', '🐼', '🐸', '🐯', '🐰', '🐨', '🦄', '🐙', '🐧', '🐱', '🐶', '🐵'];
+/** The two playable characters (older accounts may still hold an emoji; those show as the boy). */
+export const AVATARS = ['boy', 'girl'];
 export const KART_COLORS = ['#ff5d8f', '#4cc9f0', '#ffd166', '#80ed99', '#b794ff', '#ff8c42'];
 export const KART_STYLES = ['classic', 'rocket', 'buggy'] as const;
 export const REACTIONS = ['❤️', '😂', '😮', '😤', '👏', '🥺', 'Nice one!', 'Rematch?', 'You got lucky', 'Love you', 'Oops!', 'Bring it on'];

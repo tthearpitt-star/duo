@@ -58,7 +58,7 @@ export function createYard(host: HTMLElement, theme: number, avatars: [string, s
     const near = seat === mine;
     const pos = new T.Vector3(near ? -1.45 : 1.35, 0, near ? 2.2 : -2.3);
     // Both turn a little towards the camera so faces stay visible.
-    return new Hero(stage, avatars[seat], near ? 0x7b4dff : 0xe0407f, pos, near ? 0.75 : -0.35, false);
+    return new Hero(stage, avatars[seat], near ? 0x7b4dff : 0xe0407f, pos, near ? 0.3 : -0.3, false);
   };
   const heroes = [make(0), make(1)] as const;
   const spider = makeSpider();

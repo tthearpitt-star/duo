@@ -7,6 +7,9 @@ React, Vite, TypeScript and Tailwind in the browser. One Node server (Express an
 decides every game outcome. PostgreSQL for storage. This replaces Supabase from the original brief:
 the authoritative game loops need a long-running server, and Render provides one.
 
+## Characters
+The two players are a boy and a girl in red hoodies (see `client/src/three/hero.ts` and the `Avatar` component in `ui.tsx`). Their only face mark is a mole on the upper left lip.
+
 ## 3D and full screen
 Spell Duel and Yeet the Spider use three.js with characters and arenas built in code (no model files).
 The 3D code loads only when one of those games starts. Android goes full screen when a game starts;

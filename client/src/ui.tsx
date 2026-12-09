@@ -6,6 +6,46 @@ import { setSound, sound } from './audio';
 export interface Profile { id: string | null; username: string; avatar: string; kart_color: string; kart_style: string }
 export interface MatchInfo { id: string; game: GameType; seat: 0 | 1; players: Profile[]; robot: boolean; difficulty: string; theme: number }
 
+/** Face of one of the two characters, for menus and lists. */
+export function Avatar({ who, size = 40 }: { who: string; size?: number }) {
+  if (who === '🤖') return <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-slate-500/60" style={{ width: size, height: size, fontSize: size * 0.6 }}>🤖</span>;
+  const girl = who === 'girl';
+  const hair = '#1d1216', skin = '#f8d2bf';
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} className="shrink-0 rounded-full" role="img" aria-label={girl ? 'Girl' : 'Boy'}>
+      <rect width="100" height="100" fill={girl ? '#ffd1e0' : '#c9e4ff'} />
+      {girl && <path d="M20 46 Q10 92 28 104 L72 104 Q90 92 80 46 Z" fill={hair} />}
+      <path d="M6 104 Q10 74 50 72 Q90 74 94 104 Z" fill="#b01223" />
+      <ellipse cx="50" cy="76" rx="23" ry="8" fill="#86101c" />
+      <path d="M42 80 L41 98 M58 80 L59 98" stroke="#f2e8e8" strokeWidth="1.8" strokeLinecap="round" />
+      {girl && <><path d="M24 46 Q15 80 25 98 L35 98 Q29 72 33 50 Z" fill={hair} /><path d="M76 46 Q85 80 75 98 L65 98 Q71 72 67 50 Z" fill={hair} /></>}
+      <rect x="43" y="62" width="14" height="14" rx="5" fill={skin} />
+      <circle cx="25" cy="52" r="4.5" fill={skin} /><circle cx="75" cy="52" r="4.5" fill={skin} />
+      <ellipse cx="50" cy="47" rx="25" ry="26" fill={skin} />
+      <ellipse cx="34" cy="58" rx="5" ry="3" fill="#ff7f96" opacity=".5" /><ellipse cx="66" cy="58" rx="5" ry="3" fill="#ff7f96" opacity=".5" />
+      <ellipse cx="40" cy="50" rx="4" ry="5.2" fill="#24120f" /><ellipse cx="60" cy="50" rx="4" ry="5.2" fill="#24120f" />
+      <circle cx="41.6" cy="48" r="1.4" fill="#fff" /><circle cx="61.6" cy="48" r="1.4" fill="#fff" />
+      <path d="M34 42 Q40 39.5 46 42 M54 42 Q60 39.5 66 42" stroke={hair} strokeWidth={girl ? 1.4 : 2.2} strokeLinecap="round" fill="none" />
+      <path d="M45 62 Q50 66 55 62" stroke="#d9707a" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      <circle cx="53" cy="60" r="1.1" fill="#3a2019" />
+      {[[30, 32, 11], [42, 24, 13], [57, 24, 13], [69, 32, 11], [50, 30, 13], [27, 44, 6], [73, 44, 6]].map(([x, y, r]) => <circle key={`${x}${y}`} cx={x} cy={y} r={r} fill={hair} />)}
+      {[[37, 40, 7], [49, 38, 7], [61, 40, 7]].map(([x, y, r]) => <ellipse key={`${x}${y}`} cx={x} cy={y} rx={r} ry={r * 0.9} fill={hair} />)}
+    </svg>
+  );
+}
+
+export function CharacterPicker({ value, onPick }: { value: string; onPick: (v: string) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {['boy', 'girl'].map((c) => (
+        <button type="button" key={c} aria-pressed={value === c} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-sm font-bold ${value === c ? 'bg-pink-500' : 'bg-white/10'}`} onClick={() => onPick(c)}>
+          <Avatar who={c} size={64} />{c === 'boy' ? 'Boy' : 'Girl'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export const Logo = ({ big }: { big?: boolean }) => (
   <div className={`flex items-center font-black tracking-tight ${big ? 'text-6xl' : 'text-2xl'}`}>
     <span className="relative mr-2 inline-block h-[1em] w-[1.4em]">

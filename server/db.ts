@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS duo.profiles (
   password_hash text NOT NULL,
   recovery_hash text NOT NULL,
   username text NOT NULL,
-  avatar text NOT NULL DEFAULT '🦊',
+  avatar text NOT NULL DEFAULT 'boy',
   kart_color text NOT NULL DEFAULT '#ff5d8f',
   kart_style text NOT NULL DEFAULT 'classic',
   created_at timestamptz NOT NULL DEFAULT now()

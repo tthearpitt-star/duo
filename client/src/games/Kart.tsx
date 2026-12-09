@@ -19,10 +19,17 @@ function drawKart(c: CanvasRenderingContext2D, k: K, p: Profile) {
   else c.roundRect(-19, -12, 38, 24, p.kart_style === 'buggy' ? 4 : 11);
   c.fill();
   c.rotate(-k.angle);
-  c.font = '18px sans-serif';
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText(p.avatar, 0, 0);
+  // The driver's head, seen from above-front
+  const girl = p.avatar === 'girl';
+  c.fillStyle = '#1d1216';
+  if (girl) { c.beginPath(); c.ellipse(0, 3, 11, 12, 0, 0, 7); c.fill(); }
+  c.fillStyle = '#f8d2bf';
+  c.beginPath(); c.arc(0, 1, 8.5, 0, 7); c.fill();
+  c.fillStyle = '#1d1216';
+  c.beginPath(); c.arc(0, -1.5, 9.2, Math.PI, 0); c.fill();
+  c.fillRect(-9, -2, 4, 4); c.fillRect(5, -2, 4, 4);
+  c.fillStyle = '#24120f';
+  c.fillRect(-4.5, 1.5, 2, 3); c.fillRect(2.5, 1.5, 2, 3);
   c.restore();
 }
 
