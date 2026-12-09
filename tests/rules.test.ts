@@ -62,3 +62,18 @@ test('ztype: typing a word scores, wrong letters cost accuracy', () => {
   Z.advance(p, wave, 90000);
   assert.equal(p.health, 0);
 });
+
+test('spider: every level has obstacles, and the road is clear often enough', async () => {
+  const { SPIDER, blocker } = await import('../shared/spider');
+  const counts: number[] = [];
+  for (const level of ['easy', 'medium', 'hard'] as const) {
+    let clear = 0, wait = 0, longest = 0;
+    for (let ms = 0; ms < 60000; ms += 10) {
+      if (blocker(level, ms) < 0) { clear++; wait = 0; } else longest = Math.max(longest, (wait += 10));
+    }
+    console.log(level, 'road clear', Math.round(clear / 60) + '%', 'longest block', longest + 'ms');
+    assert.ok(clear / 6000 > 0.4 && longest < 1800);
+    counts.push(SPIDER[level].obstacles.length);
+  }
+  assert.deepEqual(counts, [1, 2, 3]);
+});

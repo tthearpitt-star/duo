@@ -30,6 +30,7 @@ New > Blueprint, pick this repo, and enter `DATABASE_URL` when asked.
 Brand name, balance values and timers are in `shared/config.ts`.
 
 ## Known limits
+- Yeet the Spider: traffic crosses the road between players; a throw into it bounces back and holds you (0.8s easy, 1.3s medium, 2.5s hard).
 - Password reset uses a one-time recovery code shown at signup; no emails are sent.
 - Run a single server instance: presence and live matches are held in memory.
 - After a server restart, Spell Duel resumes; the three real-time games do not.

@@ -4,7 +4,7 @@ import { SPELL, ZTYPE, type Difficulty, type GameType } from '../shared/config';
 import * as S from '../shared/spell';
 import * as K from '../shared/kart';
 import * as Z from '../shared/ztype';
-import { ROUND_LEVELS, SPIDER, inZone } from '../shared/spider';
+import { ROUND_LEVELS, SPIDER, blocker } from '../shared/spider';
 
 const rng = () => randomInt(0, 2 ** 32) / 2 ** 32;
 export type Seat = 0 | 1;
@@ -168,7 +168,9 @@ class SpiderMatch extends Match {
   private scores: [number, number] = [0, 0];
   private holder: Seat = (randomInt(2) as Seat);
   private phase: 'countdown' | 'playing' | 'result' = 'countdown';
-  private caughtAt = 0;
+  private roundStart = 0;
+  private crashes = 0;
+  private crashed = 0;
   private stunnedUntil = 0;
   private passes = 0;
   private fake = false;
@@ -179,7 +181,7 @@ class SpiderMatch extends Match {
   private get level() { return ROUND_LEVELS[this.round]; }
   // The stop time is deliberately absent: no client, and no robot logic, ever reads it.
   snapshot() {
-    return { t: 'spider', phase: this.phase, round: this.round, level: this.level, holder: this.holder, scores: this.scores, passes: this.passes, since: this.now() - this.caughtAt, stunned: Math.max(0, this.stunnedUntil - this.now()), fake: this.fake, loser: this.loser };
+    return { t: 'spider', phase: this.phase, round: this.round, level: this.level, holder: this.holder, scores: this.scores, passes: this.passes, clock: this.phase === 'playing' ? this.now() - this.roundStart : 0, crashes: this.crashes, crashed: this.crashed, stunned: Math.max(0, this.stunnedUntil - this.now()), fake: this.fake, loser: this.loser };
   }
   private push() { this.ctx.all(this.snapshot()); }
   private countdown() {
@@ -191,6 +193,7 @@ class SpiderMatch extends Match {
   private play() {
     const cfg = SPIDER[this.level];
     this.phase = 'playing';
+    this.roundStart = this.now();
     this.catchSpider(this.holder);
     const length = cfg.min + rng() * (cfg.max - cfg.min);
     this.cancels = [this.after(length, () => this.stop())];
@@ -202,19 +205,29 @@ class SpiderMatch extends Match {
   }
   private catchSpider(who: Seat) {
     this.holder = who;
-    this.caughtAt = this.now();
-    this.stunnedUntil = this.caughtAt + SPIDER[this.level].cooldown;
+    this.stunnedUntil = this.now() + SPIDER[this.level].cooldown;
     this.push();
     if (this.opt.robot && who === 1) this.botThrow(this.passes);
   }
-  private botThrow(passes: number) {
+  private botThrow(passes: number, wait?: number) {
     const level = this.opt.difficulty;
-    const wait = SPIDER[this.level].cooldown + { easy: 700, medium: 400, hard: 200 }[level] + rng() * 600;
-    this.after(wait, () => {
+    this.after(wait ?? SPIDER[this.level].cooldown + { easy: 600, medium: 350, hard: 150 }[level] + rng() * 400, () => {
       if (this.phase !== 'playing' || this.holder !== 1 || this.passes !== passes) return;
-      if (rng() < { easy: 0.6, medium: 0.75, hard: 0.9 }[level]) { this.passes++; this.catchSpider(0); }
-      else { this.stunnedUntil = this.now() + 700; this.botThrow(passes); }
+      const at = this.now() - this.roundStart;
+      // The robot watches the road like a person: usually it waits, sometimes it misjudges.
+      if (blocker(this.level, at) >= 0 && rng() < { easy: 0.85, medium: 0.92, hard: 0.97 }[level]) return this.botThrow(passes, 120);
+      this.attempt(1, at);
+      if (this.holder === 1) this.botThrow(passes, SPIDER[this.level].stun + 100);
     });
+  }
+  /** A throw crosses the road: it either arrives or crashes into whatever is in the way. */
+  private attempt(seat: Seat, at: number) {
+    const hit = blocker(this.level, at);
+    if (hit < 0) { this.passes++; return this.catchSpider((1 - seat) as Seat); }
+    this.crashes++;
+    this.crashed = hit;
+    this.stunnedUntil = this.now() + SPIDER[this.level].stun;
+    this.push();
   }
   private stop() {
     this.cancels.forEach((c) => c());
@@ -235,11 +248,10 @@ class SpiderMatch extends Match {
   }
   input(seat: Seat, m: any) {
     if (m.a !== 'throw' || this.paused || this.phase !== 'playing' || seat !== this.holder || m.pass !== this.passes || this.now() < this.stunnedUntil) return;
-    // The player's own reading of the meter, accepted only if it fits what the server saw.
-    const elapsed = this.now() - this.caughtAt;
+    // What the player saw on the road, accepted only if it fits the server's clock.
+    const elapsed = this.now() - this.roundStart;
     const at = typeof m.at === 'number' && m.at <= elapsed + 50 && m.at >= elapsed - 600 ? m.at : elapsed;
-    if (inZone(at, this.level)) { this.passes++; this.catchSpider((1 - seat) as Seat); }
-    else { this.stunnedUntil = this.now() + 700; this.push(); }
+    this.attempt(seat, at);
   }
 }
 
