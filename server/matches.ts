@@ -67,15 +67,17 @@ class SpellMatch extends Match {
   private busy = false;
 
   start() { this.nextTurn(); }
-  private view() { return { t: 'spell', state: this.state, left: Math.max(0, this.deadline - this.now()) }; }
+  private view() { return { t: 'spell', state: { ...this.state, fx: [] }, left: Math.max(0, this.deadline - this.now()) }; }
   snapshot() { return this.view(); }
+  /** Sends the new state with the animations that have not been sent yet. */
+  private broadcast(steps?: S.Step[]) { this.ctx.all({ ...this.view(), steps, fx: (this.state.fx ?? []).splice(0) }); }
   private nextTurn(steps?: S.Step[]) {
     const animate = steps ? Math.min(3500, steps.length * 450) : 0;
     this.deadline = this.now() + SPELL.turnSeconds * 1000 + animate;
     this.cancel();
     this.cancel = this.after(SPELL.turnSeconds * 1000 + animate, () => { S.skipTurn(this.state, rng); this.settle(); });
     this.ctx.save(this.state);
-    this.ctx.all({ ...this.view(), steps });
+    this.broadcast(steps);
     if (this.opt.robot && this.state.turn === 1) {
       this.busy = true;
       this.after(animate + 1100, () => this.botTurn());
@@ -84,7 +86,7 @@ class SpellMatch extends Match {
   private settle(steps?: S.Step[]) {
     if (this.state.winner === null) return this.nextTurn(steps);
     const f = this.state.fighters;
-    this.ctx.all({ ...this.view(), steps });
+    this.broadcast(steps);
     this.finish({ winner: this.state.winner, scores: [f[0].damageDealt, f[1].damageDealt], detail: { damage: [f[0].damageDealt, f[1].damageDealt], healed: [f[0].healed, f[1].healed], turns: this.state.turnCount } });
   }
   private botTurn() {
@@ -109,7 +111,7 @@ class SpellMatch extends Match {
     } else if (m.a === 'potion' ? S.drinkPotion(this.state, m.potion) : m.a === 'burst' && S.castBurst(this.state)) {
       if (this.state.winner !== null) return this.settle();
       this.ctx.save(this.state);
-      this.ctx.all(this.view());
+      this.broadcast();
     }
   }
 }

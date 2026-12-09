@@ -17,7 +17,7 @@ button:disabled { opacity: .45; cursor: default; }
 .field { @apply w-full rounded-2xl bg-white/95 text-slate-900 px-4 py-3 outline-none focus:ring-4 ring-pink-400/60; }
 .chip { @apply rounded-full bg-white/12 px-3 py-1 text-xs font-semibold; }
 .screen { @apply mx-auto w-full max-w-md px-4 py-4; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
-.game { @apply mx-auto w-full max-w-md flex flex-col px-3 py-2 overflow-hidden select-none; height: 100dvh; -webkit-user-select: none; -webkit-touch-callout: none; }
+.game { @apply fixed inset-0 mx-auto w-full max-w-md flex flex-col overflow-hidden select-none; height: 100dvh; padding-top: env(safe-area-inset-top); overscroll-behavior: none; background: #150e33; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 .pop-in { animation: pop-in .25s ease-out both; }
 @keyframes pop-in { from { opacity: 0; transform: scale(.9) translateY(8px); } }

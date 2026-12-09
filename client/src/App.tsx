@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { AVATARS, BRAND, GAMES, KART_COLORS, KART_STYLES, type Difficulty, type GameType } from '../../shared/config';
 import { TRACKS } from '../../shared/kart';
 import { api, connectLive, disconnectLive, send, subscribe } from './net';
 import { sfx } from './audio';
 import { Logo, Modal, ReactionBar, Reactions, SoundControls, type MatchInfo, type Profile } from './ui';
-import Spell from './games/Spell';
+import { enterFullscreen, toggleFullscreen } from './fullscreen';
 import Kart from './games/Kart';
-import Spider from './games/Spider';
 import Ztype from './games/Ztype';
 
+// The 3D games load only when first played, so the home screen stays light.
+const Spell = lazy(() => import('./games/Spell'));
+const Spider = lazy(() => import('./games/Spider'));
 const SCREENS = { spell: Spell, kart: Kart, spider: Spider, ztype: Ztype };
 const ART: Record<GameType, string> = { spell: 'from-fuchsia-500 to-indigo-600', kart: 'from-emerald-400 to-teal-600', spider: 'from-amber-400 to-rose-500', ztype: 'from-sky-500 to-slate-900' };
 interface Me { me: Profile; partner: Profile | null }
@@ -299,6 +301,13 @@ export default function App() {
   const toastTimer = useRef(0);
   const overRef = useRef<unknown>(null);
   overRef.current = over;
+  const [shown, setShown] = useState(false);
+  // Let the knockout animation play before the result card covers it.
+  useEffect(() => {
+    if (!over) return setShown(false);
+    const wait = window.setTimeout(() => setShown(true), match?.game === 'spell' ? 3200 : 300);
+    return () => clearTimeout(wait);
+  }, [over, match?.game]);
 
   const say = useCallback((text: string) => {
     setToast(text);
@@ -342,7 +351,7 @@ export default function App() {
       if (m.t === 'idle') { setPaused(false); if (!overRef.current) setMatch(null); }
       if (m.t === 'paused') setPaused(true);
       if (m.t === 'resumed') setPaused(false);
-      if (m.t === 'over') { setOver(m); setPaused(false); sfx('win'); void load(); }
+      if (m.t === 'over') { setOver(m); setPaused(false); void load(); }
       if (m.t === 'abandoned') { setMatch(null); say(m.reason); }
       if (m.t === 'left') setMatch(null);
     });
@@ -354,6 +363,7 @@ export default function App() {
   if (data === null) return <Welcome onDone={() => void load()} />;
 
   const start = (game: GameType, robot: boolean, setup: Setup) => {
+    enterFullscreen();
     lastSetup.current = setup;
     setPicking(null);
     send({ t: robot ? 'robot' : 'invite', game, ...setup });
@@ -365,19 +375,24 @@ export default function App() {
     <>
       {match && Screen ? (
         <div className="game">
-          <div className="mb-2 flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 px-2 py-1.5">
             <button className="chip" onClick={() => { if (over) return home(); send({ t: 'leave' }); setMatch(null); }}>← Quit</button>
-            <b>{GAMES[match.game].name}</b>
-            {match.robot ? <span className="chip">🤖 {match.difficulty}</span> : <ReactionBar />}
+            <b className="truncate">{GAMES[match.game].name}</b>
+            <div className="flex items-center gap-1">
+              <button className="chip text-base" aria-label="Full screen" onClick={toggleFullscreen}>⛶</button>
+              {match.robot ? <span className="chip">🤖 {match.difficulty}</span> : <ReactionBar />}
+            </div>
           </div>
-          <Screen key={match.id} info={match} />
+          <Suspense fallback={<p className="m-auto animate-pulse">Loading arena…</p>}>
+            <div className={`flex min-h-0 flex-1 flex-col ${match.game === 'spell' || match.game === 'spider' ? '' : 'px-2 pb-2'}`}><Screen key={match.id} info={match} /></div>
+          </Suspense>
         </div>
       ) : (
         <Dashboard data={data} presence={presence} stats={stats} reload={() => void load()} openSettings={() => setSettings(true)} onPick={(game, robot) => setPicking({ game, robot: !!robot })} />
       )}
       {picking && !match && <GameSetup game={picking.game} forceRobot={picking.robot} partner={data.partner} presence={presence} onClose={() => setPicking(null)} onStart={(robot, s) => start(picking.game, robot, s)} />}
       {settings && <Settings data={data} onClose={() => setSettings(false)} reload={() => void load()} logout={() => { void api('/logout', {}).then(() => { disconnectLive(); setSettings(false); setData(null); }); }} />}
-      {match && over && <Result info={match} over={over} onHome={home} onRematch={() => start(match.game, match.robot, lastSetup.current)} />}
+      {match && over && shown && <Result info={match} over={over} onHome={home} onRematch={() => start(match.game, match.robot, lastSetup.current)} />}
       {match && paused && !over && <Modal><h2 className="text-xl font-black">Game paused ⏸️</h2><p className="my-2 text-sm">Waiting up to a minute for your partner to reconnect.</p><button className="btn-soft" onClick={() => { send({ t: 'leave' }); setMatch(null); }}>Leave game</button></Modal>}
       {sent && <Modal><div className="float text-6xl">{GAMES[sent.game as GameType].icon}</div><h2 className="text-xl font-black">Waiting for {data.partner?.username}…</h2><button className="btn-soft mt-3" onClick={() => { send({ t: 'cancel', id: sent.id }); setSent(null); }}>Cancel invitation</button></Modal>}
       {invite && (
@@ -385,7 +400,7 @@ export default function App() {
           <div className="float text-6xl">{GAMES[invite.game as GameType].icon}</div>
           <h2 className="text-xl font-black">{invite.from.avatar} {invite.from.username} wants to play {GAMES[invite.game as GameType].name}!</h2>
           <div className="mt-4 flex gap-2">
-            <button className="btn flex-1" data-testid="accept" onClick={() => { send({ t: 'answer', id: invite.id, accept: true }); setInvite(null); }}>Accept</button>
+            <button className="btn flex-1" data-testid="accept" onClick={() => { enterFullscreen(); send({ t: 'answer', id: invite.id, accept: true }); setInvite(null); }}>Accept</button>
             <button className="btn-soft flex-1" onClick={() => { send({ t: 'answer', id: invite.id, accept: false }); setInvite(null); }}>Decline</button>
           </div>
         </Modal>

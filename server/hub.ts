@@ -1,19 +1,30 @@
 // Live connections: presence, invitations, reactions and running matches.
 import { randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
-import { GAMES, INVITE_SECONDS, RECONNECT_SECONDS, REACTIONS, KART_COLORS, type Difficulty, type GameType } from '../shared/config';
+import { GAMES, INVITE_SECONDS, RECONNECT_SECONDS, REACTIONS, KART_COLORS, THEME_COUNT, type Difficulty, type GameType } from '../shared/config';
 import { partnerOf, publicProfile } from './api';
 import { limited } from './auth';
 import { q } from './db';
 import { createMatch, type Match, type Options, type Outcome, type Seat } from './matches';
 
-interface Room { id: string; game: GameType; players: (string | null)[]; match: Match; opt: Options; profiles: any[]; drop?: NodeJS.Timeout }
+interface Room { theme: number; id: string; game: GameType; players: (string | null)[]; match: Match; opt: Options; profiles: any[]; drop?: NodeJS.Timeout }
 interface Invite { id: string; from: string; to: string; game: GameType; opt: Options; timer: NodeJS.Timeout }
 
 const sockets = new Map<string, Set<WebSocket>>();
 const hidden = new WeakSet<WebSocket>();
 const rooms = new Map<string, Room>(); // by user id
 const invites = new Map<string, Invite>();
+const lastTheme = new Map<string, number>();
+
+/** Random arena, never the same one twice in a row. */
+function nextTheme(a: string, b: string | null) {
+  const used = [lastTheme.get(a), b ? lastTheme.get(b) : undefined];
+  const free = Array.from({ length: THEME_COUNT }, (_, i) => i).filter((i) => !used.includes(i));
+  const theme = free[Math.floor(Math.random() * free.length)];
+  lastTheme.set(a, theme);
+  if (b) lastTheme.set(b, theme);
+  return theme;
+}
 
 const send = (user: string | null, data: any) => {
   if (!user) return;
@@ -42,11 +53,11 @@ function options(m: any, robot: boolean): Options {
 }
 
 const ROBOT = { id: null, username: 'Robo', avatar: '🤖', kart_color: '#9aa5b1', kart_style: 'classic' };
-const intro = (room: Room, seat: Seat) => ({ t: 'match', id: room.id, game: room.game, seat, players: room.profiles, robot: room.opt.robot, difficulty: room.opt.difficulty });
+const intro = (room: Room, seat: Seat) => ({ t: 'match', id: room.id, game: room.game, seat, players: room.profiles, robot: room.opt.robot, difficulty: room.opt.difficulty, theme: room.theme });
 
 async function startMatch(game: GameType, a: string, b: string | null, opt: Options, restoreId?: string) {
   if (rooms.has(a) || (b && rooms.has(b))) return;
-  const room = { id: restoreId ?? randomUUID(), game, players: [a, b], opt } as Room;
+  const room = { id: restoreId ?? randomUUID(), game, players: [a, b], opt, theme: nextTheme(a, b) } as Room;
   rooms.set(a, room);
   if (b) rooms.set(b, room);
   try {

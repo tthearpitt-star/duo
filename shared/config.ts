@@ -24,3 +24,4 @@ export const SPELL = {
 export const ZTYPE = { seconds: 90, health: 5 };
 export const INVITE_SECONDS = 30;
 export const RECONNECT_SECONDS = 60;
+export const THEME_COUNT = 6;

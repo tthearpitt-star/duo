@@ -10,7 +10,10 @@ export interface Fighter {
   potions: Record<Potion, number>; cooldown: number; usedPotion: boolean;
   damageDealt: number; healed: number;
 }
-export interface SpellState { board: Sym[]; fighters: [Fighter, Fighter]; turn: 0 | 1; turnCount: number; log: string[]; winner: 0 | 1 | null }
+export type FxKind = Sym | 'burst' | 'poisonTick' | 'potion-health' | 'potion-shield' | 'potion-mana';
+/** What just happened, so the client can animate it. `by` is the caster. */
+export interface Fx { kind: FxKind; by: 0 | 1; amount: number; big: boolean; step?: number }
+export interface SpellState { board: Sym[]; fighters: [Fighter, Fighter]; turn: 0 | 1; turnCount: number; log: string[]; winner: 0 | 1 | null; fx: Fx[] }
 export interface Group { sym: Sym; cells: number[]; longest: number; cross: boolean }
 export interface Step { board: Sym[]; cleared: number[]; labels: string[] }
 
@@ -80,7 +83,7 @@ const fighter = (): Fighter => ({
   potions: { health: SPELL.potions.uses, shield: SPELL.potions.uses, mana: SPELL.potions.uses },
   cooldown: 0, usedPotion: false, damageDealt: 0, healed: 0,
 });
-export const newSpellState = (rng: Rng): SpellState => ({ board: makeBoard(rng), fighters: [fighter(), fighter()], turn: 0, turnCount: 1, log: [], winner: null });
+export const newSpellState = (rng: Rng): SpellState => ({ board: makeBoard(rng), fighters: [fighter(), fighter()], turn: 0, turnCount: 1, log: [], winner: null, fx: [] });
 
 function hurt(s: SpellState, target: 0 | 1, amount: number) {
   const f = s.fighters[target];
@@ -99,20 +102,23 @@ function heal(f: Fighter, amount: number) {
   return got;
 }
 
-function applyGroup(s: SpellState, g: Group, cells: number, power: number): string {
+const fx = (s: SpellState, kind: FxKind, amount: number, big = false, step?: number, by: 0 | 1 = s.turn) => { (s.fx ??= []).push({ kind, by, amount, big, step }); };
+
+function applyGroup(s: SpellState, g: Group, cells: number, power: number, step: number): string {
   const me = s.fighters[s.turn];
   const foe = (1 - s.turn) as 0 | 1;
   const boost = g.longest >= 5 ? 2.2 : g.longest === 4 ? 1.5 : 1;
   const amount = (per: number) => Math.round(per * cells * boost * power);
   const tag = g.longest >= 5 ? 'MEGA ' : g.cross ? 'AREA ' : g.longest === 4 ? 'Super ' : '';
+  const done = (value: number, text: string) => { fx(s, g.sym, value, boost > 1 || g.cross, step); return `${tag}${text}`; };
   switch (g.sym) {
-    case 'fire': return `${tag}Fire: ${hurt(s, foe, amount(SPELL.damage.fire))} damage`;
-    case 'lightning': return `${tag}Lightning: ${hurt(s, foe, amount(SPELL.damage.lightning))} damage`;
-    case 'ice': s.fighters[foe].chilled = true; return `${tag}Ice: ${hurt(s, foe, amount(SPELL.damage.ice))} damage + chill`;
-    case 'heal': return `${tag}Heal: +${heal(me, amount(SPELL.heal))} HP`;
-    case 'shield': { const v = amount(SPELL.shield); me.shield = Math.min(SPELL.maxShield, me.shield + v); return `${tag}Shield: +${v}`; }
-    case 'poison': s.fighters[foe].poison = SPELL.poisonTurns + (boost > 1 ? 1 : 0); return `${tag}Poison applied`;
-    case 'mana': { const v = amount(SPELL.mana); me.mana = Math.min(SPELL.maxMana, me.mana + v); return `${tag}Mana: +${v}`; }
+    case 'fire': { const v = hurt(s, foe, amount(SPELL.damage.fire)); return done(v, `Fire: ${v} damage`); }
+    case 'lightning': { const v = hurt(s, foe, amount(SPELL.damage.lightning)); return done(v, `Lightning: ${v} damage`); }
+    case 'ice': { s.fighters[foe].chilled = true; const v = hurt(s, foe, amount(SPELL.damage.ice)); return done(v, `Ice: ${v} damage + chill`); }
+    case 'heal': { const v = heal(me, amount(SPELL.heal)); return done(v, `Heal: +${v} HP`); }
+    case 'shield': { const v = amount(SPELL.shield); me.shield = Math.min(SPELL.maxShield, me.shield + v); return done(v, `Shield: +${v}`); }
+    case 'poison': s.fighters[foe].poison = SPELL.poisonTurns + (boost > 1 ? 1 : 0); return done(0, 'Poison applied');
+    case 'mana': { const v = amount(SPELL.mana); me.mana = Math.min(SPELL.maxMana, me.mana + v); return done(v, `Mana: +${v}`); }
   }
 }
 
@@ -134,7 +140,9 @@ function endTurn(s: SpellState, rng: Rng) {
   if (next.cooldown > 0) next.cooldown--;
   if (next.poison > 0) {
     next.poison--;
-    s.log.push(`Poison: ${hurt(s, s.turn, SPELL.poisonPerTurn)} damage`);
+    const v = hurt(s, s.turn, SPELL.poisonPerTurn);
+    fx(s, 'poisonTick', v, false, undefined, (1 - s.turn) as 0 | 1);
+    s.log.push(`Poison: ${v} damage`);
   }
   if (!validMoves(s.board).length) { s.board = makeBoard(rng); s.log.push('Board reshuffled'); }
   s.log = s.log.slice(-6);
@@ -162,7 +170,7 @@ export function playMove(s: SpellState, a: number, b: number, rng: Rng): Step[] 
           if (r >= 0 && r < N && c >= 0 && c < N && !cleared.has(r * N + c)) { cleared.add(r * N + c); count++; }
         }
       }
-      labels.push(applyGroup(s, g, count, power));
+      labels.push(applyGroup(s, g, count, power, depth + 1));
     }
     const holes: (Sym | null)[] = board.slice();
     cleared.forEach((c) => (holes[c] = null));
@@ -188,6 +196,7 @@ export function drinkPotion(s: SpellState, p: Potion): boolean {
   if (p === 'health') heal(f, SPELL.potions.health);
   if (p === 'shield') f.shield = Math.min(SPELL.maxShield, f.shield + SPELL.potions.shield);
   if (p === 'mana') f.mana = Math.min(SPELL.maxMana, f.mana + SPELL.potions.mana);
+  fx(s, `potion-${p}`, SPELL.potions[p]);
   s.log = [...s.log, `Used ${p} potion`].slice(-6);
   return true;
 }
@@ -196,7 +205,9 @@ export function castBurst(s: SpellState): boolean {
   const f = s.fighters[s.turn];
   if (s.winner !== null || f.mana < SPELL.burst.cost) return false;
   f.mana -= SPELL.burst.cost;
-  s.log = [...s.log, `Arcane Burst: ${hurt(s, (1 - s.turn) as 0 | 1, SPELL.burst.damage)} damage`].slice(-6);
+  const v = hurt(s, (1 - s.turn) as 0 | 1, SPELL.burst.damage);
+  fx(s, 'burst', v, true);
+  s.log = [...s.log, `Arcane Burst: ${v} damage`].slice(-6);
   return true;
 }
 

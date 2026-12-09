@@ -4,7 +4,7 @@ import { send, subscribe } from './net';
 import { setSound, sound } from './audio';
 
 export interface Profile { id: string | null; username: string; avatar: string; kart_color: string; kart_style: string }
-export interface MatchInfo { id: string; game: GameType; seat: 0 | 1; players: Profile[]; robot: boolean; difficulty: string }
+export interface MatchInfo { id: string; game: GameType; seat: 0 | 1; players: Profile[]; robot: boolean; difficulty: string; theme: number }
 
 export const Logo = ({ big }: { big?: boolean }) => (
   <div className={`flex items-center font-black tracking-tight ${big ? 'text-6xl' : 'text-2xl'}`}>

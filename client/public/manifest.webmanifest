@@ -1,0 +1,2 @@
+{ "name": "DUO", "short_name": "DUO", "start_url": "/", "display": "fullscreen", "orientation": "portrait", "background_color": "#1d1442", "theme_color": "#2b1e5c",
+  "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }] }
