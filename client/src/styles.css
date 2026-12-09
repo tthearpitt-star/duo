@@ -1,0 +1,34 @@
+@import 'tailwindcss';
+
+html, body, #root { min-height: 100%; margin: 0; }
+body {
+  background: #1d1442;
+  background-image: radial-gradient(at 15% 10%, #6d3bd1 0, transparent 45%), radial-gradient(at 90% 25%, #d9488f 0, transparent 40%), radial-gradient(at 50% 100%, #1d7fae 0, transparent 50%);
+  background-attachment: fixed;
+  color: #fff;
+  font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .45; cursor: default; }
+.card { @apply rounded-3xl bg-white/10 border border-white/15 shadow-xl p-4; }
+.btn { @apply rounded-2xl px-5 py-3 font-bold bg-gradient-to-r from-pink-500 to-violet-500 shadow-lg transition active:scale-95; }
+.btn-soft { @apply rounded-2xl px-4 py-3 font-semibold bg-white/12 border border-white/15 transition active:scale-95 hover:bg-white/20; }
+.field { @apply w-full rounded-2xl bg-white/95 text-slate-900 px-4 py-3 outline-none focus:ring-4 ring-pink-400/60; }
+.chip { @apply rounded-full bg-white/12 px-3 py-1 text-xs font-semibold; }
+.screen { @apply mx-auto w-full max-w-md px-4 py-4; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+.game { @apply mx-auto w-full max-w-md flex flex-col px-3 py-2 overflow-hidden select-none; height: 100dvh; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+.pop-in { animation: pop-in .25s ease-out both; }
+@keyframes pop-in { from { opacity: 0; transform: scale(.9) translateY(8px); } }
+.float { animation: float 3.5s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-10px) rotate(3deg); } }
+.vanish { animation: vanish .4s forwards; }
+@keyframes vanish { 40% { transform: scale(1.25); } to { transform: scale(0); opacity: 0; } }
+.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.bar { animation: bar .6s ease-in-out infinite alternate; transform-origin: bottom; }
+@keyframes bar { from { transform: scaleY(.25); } }
+.rise { animation: rise 2.5s ease-out forwards; }
+@keyframes rise { 15% { opacity: 1; } to { opacity: 0; transform: translateY(-140px); } }
+@media (prefers-reduced-motion: reduce) { .float, .pop-in { animation: none; } }
