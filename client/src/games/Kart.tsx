@@ -3,6 +3,7 @@ import { STEP, TRACKS, progress, stepKart, type Input, type Kart as K } from '..
 import { move, subscribe } from '../net';
 import { sfx } from '../audio';
 import type { MatchInfo, Profile } from '../ui';
+import { cloudShadow, sceneryFor } from './kartScenery';
 
 const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${((ms % 60000) / 1000).toFixed(1).padStart(4, '0')}`;
 
@@ -11,6 +12,8 @@ function drawKart(c: CanvasRenderingContext2D, k: K, p: Profile) {
   c.translate(k.x, k.y);
   c.rotate(k.angle);
   const wheel = p.kart_style === 'buggy' ? 10 : 7;
+  c.fillStyle = 'rgba(40,30,70,0.2)';
+  c.beginPath(); c.roundRect(-16, -9, 38, 26, 11); c.fill();
   c.fillStyle = '#1f2233';
   for (const [x, y] of [[-14, -14], [10, -14], [-14, 14], [10, 14]]) c.fillRect(x - 3, y - wheel / 2, wheel + 3, wheel);
   c.fillStyle = p.kart_color;
@@ -117,9 +120,15 @@ export default function Kart({ info }: { info: MatchInfo }) {
       c.translate(-local.x, -local.y);
       const road = () => { c.beginPath(); track.points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
       c.lineJoin = 'round';
-      road(); c.strokeStyle = '#fff'; c.lineWidth = track.width + 12; c.stroke();
-      road(); c.strokeStyle = '#555a72'; c.lineWidth = track.width; c.stroke();
-      road(); c.strokeStyle = '#ffffff66'; c.lineWidth = 3; c.setLineDash([16, 22]); c.stroke(); c.setLineDash([]);
+      const scenery = sceneryFor(meta.track, track);
+      c.drawImage(scenery.canvas, scenery.x, scenery.y, scenery.w, scenery.h);
+      // Soft shadow, then red and white kerbs, then the tarmac with its centre dashes
+      road(); c.strokeStyle = 'rgba(40,30,70,0.16)'; c.lineWidth = track.width + 34; c.stroke();
+      road(); c.strokeStyle = '#fff8f4'; c.lineWidth = track.width + 16; c.stroke();
+      road(); c.strokeStyle = '#ff6f98'; c.lineWidth = track.width + 16; c.setLineDash([26, 26]); c.stroke(); c.setLineDash([]);
+      road(); c.strokeStyle = '#6a6485'; c.lineWidth = track.width; c.stroke();
+      road(); c.strokeStyle = 'rgba(255,255,255,0.1)'; c.lineWidth = track.width * 0.5; c.stroke();
+      road(); c.strokeStyle = '#fff8f4aa'; c.lineWidth = 4; c.setLineDash([18, 24]); c.stroke(); c.setLineDash([]);
       const [p0, p1] = track.points;
       c.save();
       c.translate(p0[0], p0[1]);
@@ -133,6 +142,12 @@ export default function Kart({ info }: { info: MatchInfo }) {
       drawKart(c, other, info.players[1 - info.seat]);
       drawKart(c, local, info.players[info.seat]);
       c.restore();
+      // Clouds drifting past overhead
+      const blob = cloudShadow();
+      for (let i = 0; i < 4; i++) {
+        const cx = (((now / 1000) * (14 + i * 5) + i * 230) % (w + 600)) - 300, cy = ((i * 241 + now / 90) % (h + 400)) - 200;
+        c.drawImage(blob, cx, cy, 300 + i * 40, 190 + i * 24);
+      }
       // Mini map
       c.save();
       c.translate(8, 8);
@@ -157,7 +172,7 @@ export default function Kart({ info }: { info: MatchInfo }) {
   const pad = (k: keyof Input, label: string, extra = '') => {
     const set = (v: boolean) => { input.current[k] = v; move({ a: 'drive', ...input.current }); };
     return (
-      <button aria-label={k} className={`btn-soft h-20 text-3xl active:!bg-pink-500 ${extra}`} style={{ touchAction: 'none' }}
+      <button aria-label={k} className={`btn-soft h-20 text-3xl active:!bg-blush ${extra}`} style={{ touchAction: 'none' }}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); set(true); }} onPointerUp={() => set(false)} onPointerCancel={() => set(false)} onLostPointerCapture={() => set(false)} onContextMenu={(e) => e.preventDefault()}>
         {label}
       </button>
@@ -166,15 +181,15 @@ export default function Kart({ info }: { info: MatchInfo }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="flex justify-between text-sm font-bold">
+      <div className="flex justify-between px-1 text-sm font-extrabold">
         <span>{hud.place === 1 ? '🥇 1st' : '🥈 2nd'}</span><span>Lap {hud.lap}/{hud.laps}</span><span>⏱ {fmt(hud.time)}</span>
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-3xl">
         <canvas ref={canvas} className="h-full w-full" />
-        {hud.count && <div className="absolute inset-x-0 top-1/4 text-center text-6xl font-black drop-shadow-[0_4px_0_#000]">{hud.count}</div>}
-        <div className="chip absolute right-2 top-2 !bg-black/50">{hud.name}</div>
+        {hud.count && <div className="absolute inset-x-0 top-1/4 text-center font-display text-7xl font-black text-white drop-shadow-[0_5px_0_#cf4a74]">{hud.count}</div>}
+        <div className="chip absolute right-2 top-2">{hud.name}</div>
       </div>
-      <div className="grid grid-cols-4 gap-2">{pad('left', '◀')}{pad('right', '▶')}{pad('gas', 'GO', 'col-span-2 !bg-emerald-500/70 font-black')}</div>
+      <div className="grid grid-cols-4 gap-2">{pad('left', '◀')}{pad('right', '▶')}{pad('gas', 'GO', 'btn-green col-span-2 !border-0 !text-white font-black')}</div>
     </div>
   );
 }

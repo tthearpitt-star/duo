@@ -1,5 +1,5 @@
 // Everything tunable lives here. Change the brand or balance without touching game code.
-export const BRAND = { name: 'DUO', tagline: 'Two players. Endless chaos.' };
+export const BRAND = { name: 'DUO', tagline: 'Two players. Endless giggles.' };
 
 export type GameType = 'spell' | 'kart' | 'spider' | 'ztype';
 export type Difficulty = 'easy' | 'medium' | 'hard';

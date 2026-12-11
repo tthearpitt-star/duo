@@ -38,3 +38,17 @@ Brand name, balance values and timers are in `shared/config.ts`.
 - Run a single server instance: presence and live matches are held in memory.
 - After a server restart, Spell Duel resumes; the three real-time games do not.
 - Access control is enforced by the server, not by database row-level security.
+
+## Look and feel
+
+The whole site uses a soft pastel "sweet and elegant" style: cream, blush and lavender colours, Fraunces (headings) and Nunito (text) fonts that are bundled with the app, chunky candy buttons, and small illustrated scenes for each game (`client/src/art.tsx`). The colour tokens live at the top of `client/src/styles.css`.
+
+## Backgrounds
+
+- Spell Duel and Yeet the Spider: six 3D themes, each with hills or mountains, a sun, moon or planet, drifting clouds, stars at night, around thirty props and instanced ground details. Spell Duel adds a rune circle, banners and lanterns.
+- Mini Kart Race: a pre-painted scenery layer per track (`client/src/games/kartScenery.ts`) with trees, ponds, flowers, rocks, a grandstand at the start line and drifting cloud shadows.
+- Z-Type: a dreamy night sky with nebulae, a ringed planet, a moon and shooting stars (`client/src/games/space.ts`).
+
+## Yeet the Spider road
+
+The road has four lanes and a zebra crossing where the spider flies. Obstacles: 2 on easy, 3 on medium, 4 on hard (hard ones stop you for 2.5 seconds). The rules are in `shared/spider.ts` and the server judges every throw.

@@ -24,9 +24,11 @@ export class Hero {
   mood = 0;
   private forward: T.Vector3;
   private home: T.Vector3;
+  private size: number;
 
   /** `ring` is the colour of the circle under the feet, so two identical characters can be told apart. */
-  constructor(private stage: Stage, avatar: string, ring: number, position: T.Vector3, facing: number, wizard: boolean) {
+  constructor(private stage: Stage, avatar: string, ring: number, position: T.Vector3, facing: number, wizard: boolean, scale = 1) {
+    this.size = scale;
     const robot = avatar === '🤖';
     const girl = avatar === 'girl';
     const part = (c: number) => { const m = mat(c); this.skins.push(m); return m; };
@@ -141,7 +143,7 @@ export class Hero {
     this.bubble.visible = this.ice.visible = this.bubbles.visible = false;
     this.root.add(this.ice, this.bubbles);
 
-    if (girl) this.root.scale.setScalar(0.95);
+    this.root.scale.setScalar(scale * (girl ? 0.95 : 1));
     this.root.position.copy(position);
     this.root.rotation.y = facing;
     this.forward = new T.Vector3(Math.sin(facing), 0, Math.cos(facing));
@@ -150,8 +152,8 @@ export class Hero {
     stage.updates.push((time) => this.update(time, ring % 7));
   }
 
-  get chest() { return this.home.clone().add(new T.Vector3(0, 1.05, 0)); }
-  get top() { return this.home.clone().add(new T.Vector3(0, 2.65, 0)); }
+  get chest() { return this.home.clone().add(new T.Vector3(0, 1.05 * this.size, 0)); }
+  get top() { return this.home.clone().add(new T.Vector3(0, 2.65 * this.size, 0)); }
   get wand() { return this.tip ? this.tip.getWorldPosition(new T.Vector3()) : this.chest; }
 
   private update(time: number, phase: number) {
@@ -162,7 +164,7 @@ export class Hero {
     this.body.position.x = scared * Math.sin(t * 40) * 0.035;
     this.body.rotation.x = p.lean - p.fall * 1.4;
     this.body.rotation.y = p.spin + (this.mood === 2 ? Math.sin(t * 3.5) * 0.5 : 0);
-    this.root.position.copy(this.home).addScaledVector(this.forward, p.push);
+    this.root.position.copy(this.home).addScaledVector(this.forward, p.push * this.size);
     this.head.rotation.z = Math.sin(t * 1.3) * 0.05 + scared * Math.sin(t * 22) * 0.07;
     const wave = scared * (2.2 + Math.sin(t * 18) * 0.35) + (this.mood === 2 ? 2.4 + Math.sin(t * 9) * 0.4 : 0);
     // 1 = hands tucked in the pocket, 0 = arms free

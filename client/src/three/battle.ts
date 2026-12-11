@@ -4,10 +4,56 @@ import { Hero } from './hero';
 import { Stage, ball, mat, mesh } from './stage';
 import { THEMES } from './themes';
 
+/** A glowing rune circle between the players, banner poles behind them and drifting lanterns. */
+function arenaDecor(stage: Stage, theme: (typeof THEMES)[number]) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d')!;
+  const col = '#' + theme.accent.toString(16).padStart(6, '0');
+  g.translate(256, 256);
+  g.strokeStyle = col; g.fillStyle = col; g.lineCap = 'round';
+  for (const [r, w] of [[240, 6], [214, 2], [150, 3]] as const) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
+  g.lineWidth = 4;
+  for (const turn of [0, Math.PI / 3]) { g.beginPath(); for (let i = 0; i <= 3; i++) { const a = turn + (i * Math.PI * 2) / 3 - Math.PI / 2; g.lineTo(Math.cos(a) * 150, Math.sin(a) * 150); } g.closePath(); g.stroke(); }
+  for (let i = 0; i < 24; i++) { const a = (i * Math.PI) / 12; g.lineWidth = i % 2 ? 2 : 5; g.beginPath(); g.moveTo(Math.cos(a) * 216, Math.sin(a) * 216); g.lineTo(Math.cos(a) * (i % 2 ? 228 : 238), Math.sin(a) * (i % 2 ? 228 : 238)); g.stroke(); }
+  for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; g.beginPath(); g.arc(Math.cos(a) * 183, Math.sin(a) * 183, 9, 0, Math.PI * 2); g.fill(); }
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  const circle = new T.Mesh(new T.PlaneGeometry(4.6, 4.6), new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.55, depthWrite: false }));
+  circle.rotation.x = -Math.PI / 2; circle.position.y = 0.03;
+  stage.scene.add(circle);
+  stage.updates.push((time) => { circle.rotation.z = time * 0.12; (circle.material as T.MeshBasicMaterial).opacity = 0.45 + Math.sin(time * 1.6) * 0.1; });
+  // Banner poles at the back, one in each player's colour
+  [[-3.5, 0x7b4dff], [3.5, 0xe0407f]].forEach(([x, color], i) => {
+    const pole = new T.Group();
+    mesh(new T.CylinderGeometry(0.04, 0.05, 2.6, 8), mat(0x6a5a78), 0, 1.3, 0, pole);
+    mesh(ball(0.1, 10), mat(0xffd98a, { emissive: 0xffb84a }), 0, 2.65, 0, pole);
+    const flag = mesh(new T.BoxGeometry(0.7, 0.9, 0.04), mat(color, { emissive: color }), 0.34 * (i ? 1 : -1), 2.1, 0, pole);
+    mesh(new T.ConeGeometry(0.35, 0.3, 3), mat(color, { emissive: color }), 0.34 * (i ? 1 : -1), 1.47, 0, pole).rotation.z = Math.PI;
+    pole.position.set(x, 0, -2.1);
+    stage.scene.add(pole);
+    stage.updates.push((time) => { flag.rotation.y = Math.sin(time * 2 + i) * 0.25; });
+  });
+  // Floating lanterns
+  for (let i = 0; i < 5; i++) {
+    const lantern = new T.Group();
+    mesh(new T.CylinderGeometry(0.12, 0.09, 0.2, 8), new T.MeshBasicMaterial({ color: theme.accent }), 0, 0, 0, lantern);
+    mesh(ball(0.3, 10), new T.MeshBasicMaterial({ color: theme.accent, transparent: true, opacity: 0.18, depthWrite: false }), 0, 0, 0, lantern);
+    const x = -3.6 + i * 1.8, y = 3.1 + (i % 2) * 0.5, z = -3 - (i % 3) * 0.8;
+    lantern.position.set(x, y, z);
+    stage.scene.add(lantern);
+    stage.updates.push((time) => { lantern.position.y = y + Math.sin(time * 1.1 + i * 1.7) * 0.18; });
+  }
+}
+
 /** Spell Duel arena: you on the left, your opponent on the right. */
 export function createBattle(host: HTMLElement, theme: number, avatars: [string, string], mine: 0 | 1) {
-  const stage = new Stage(host, { width: 5.8, height: 4.1, look: [0, 1.55, 0], tilt: 0.2 });
-  stage.setTheme(THEMES[theme % THEMES.length]);
+  const stage = new Stage(host, { width: 6.3, height: 4.4, look: [0, 1.75, 0], tilt: 0.19 });
+  const look = THEMES[theme % THEMES.length];
+  // Keep ground details out from under the two players' feet
+  stage.detailClear = (x, z) => Math.hypot(Math.abs(x) - 1.85, z) < 1.05 || z > 0.9 || (Math.abs(x) < 1 && Math.abs(z) < 0.5);
+  stage.setTheme(look);
+  arenaDecor(stage, look);
   const make = (seat: 0 | 1) => {
     const left = seat === mine;
     return new Hero(stage, avatars[seat], left ? 0x7b4dff : 0xe0407f, new T.Vector3(left ? -1.85 : 1.85, 0, 0), left ? 0.7 : -0.7, true);

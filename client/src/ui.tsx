@@ -8,11 +8,11 @@ export interface MatchInfo { id: string; game: GameType; seat: 0 | 1; players: P
 
 /** Face of one of the two characters, for menus and lists. */
 export function Avatar({ who, size = 40 }: { who: string; size?: number }) {
-  if (who === '🤖') return <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-slate-500/60" style={{ width: size, height: size, fontSize: size * 0.6 }}>🤖</span>;
+  if (who === '🤖') return <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-lav" style={{ width: size, height: size, fontSize: size * 0.6 }}>🤖</span>;
   const girl = who === 'girl';
   const hair = '#1d1216', skin = '#f8d2bf';
   return (
-    <svg viewBox="0 0 100 100" width={size} height={size} className="shrink-0 rounded-full" role="img" aria-label={girl ? 'Girl' : 'Boy'}>
+    <svg viewBox="0 0 100 100" width={size} height={size} className="shrink-0 rounded-full border-2 border-white bg-white shadow-sm" role="img" aria-label={girl ? 'Girl' : 'Boy'}>
       <rect width="100" height="100" fill={girl ? '#ffd1e0' : '#c9e4ff'} />
       {girl && <path d="M20 46 Q10 92 28 104 L72 104 Q90 92 80 46 Z" fill={hair} />}
       <path d="M6 104 Q10 74 50 72 Q90 74 94 104 Z" fill="#b01223" />
@@ -38,7 +38,7 @@ export function CharacterPicker({ value, onPick }: { value: string; onPick: (v: 
   return (
     <div className="grid grid-cols-2 gap-2">
       {['boy', 'girl'].map((c) => (
-        <button type="button" key={c} aria-pressed={value === c} className={`flex flex-col items-center gap-1 rounded-2xl py-2 text-sm font-bold ${value === c ? 'bg-pink-500' : 'bg-white/10'}`} onClick={() => onPick(c)}>
+        <button type="button" key={c} aria-pressed={value === c} className={`flex flex-col items-center gap-1 rounded-3xl border-2 py-2 text-sm font-extrabold transition ${value === c ? 'border-petal bg-blush shadow-[0_3px_0_#f27ca3]' : 'border-white bg-white/70'}`} onClick={() => onPick(c)}>
           <Avatar who={c} size={64} />{c === 'boy' ? 'Boy' : 'Girl'}
         </button>
       ))}
@@ -47,19 +47,19 @@ export function CharacterPicker({ value, onPick }: { value: string; onPick: (v: 
 }
 
 export const Logo = ({ big }: { big?: boolean }) => (
-  <div className={`flex items-center font-black tracking-tight ${big ? 'text-6xl' : 'text-2xl'}`}>
-    <span className="relative mr-2 inline-block h-[1em] w-[1.4em]">
-      <span className="absolute left-0 top-[.1em] h-[.8em] w-[.8em] rounded-full bg-pink-400" />
-      <span className="absolute right-0 top-[.1em] h-[.8em] w-[.8em] rounded-full bg-sky-400/85" />
+  <div className={`flex items-center font-display font-black lowercase tracking-tight text-cocoa ${big ? 'text-7xl' : 'text-3xl'}`} style={{ fontVariationSettings: "'SOFT' 100" }}>
+    <span className="relative mr-1.5 inline-block h-[0.9em] w-[1.35em]" aria-hidden>
+      <span className="absolute left-0 top-[.05em] h-[.8em] w-[.8em] rounded-full bg-petal" />
+      <span className="absolute right-0 top-[.05em] h-[.8em] w-[.8em] rounded-full bg-lav-deep/80 mix-blend-multiply" />
     </span>
-    DUO
+    duo
   </div>
 );
 
 export function Modal({ children }: { children: ReactNode }) {
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center overflow-auto bg-black/60 p-3 sm:items-center">
-      <div className="pop-in w-full max-w-sm rounded-3xl border border-white/15 bg-[#2b1e5c] p-5 text-center shadow-2xl">{children}</div>
+    <div className="fixed inset-0 z-40 flex items-end justify-center overflow-auto bg-cocoa/40 p-3 backdrop-blur-sm sm:items-center">
+      <div className="pop-in w-full max-w-sm rounded-[2rem] border-4 border-white bg-cream p-5 text-center text-cocoa shadow-[0_20px_60px_rgba(75,51,64,0.35)]">{children}</div>
     </div>
   );
 }
@@ -71,7 +71,7 @@ export function SoundControls() {
     <div className="flex items-center gap-2 text-sm">
       <button className="btn-soft" aria-pressed={s.music} onClick={() => update({ ...s, music: !s.music })}>🎵 {s.music ? 'On' : 'Off'}</button>
       <button className="btn-soft" aria-pressed={s.sfx} onClick={() => update({ ...s, sfx: !s.sfx })}>🔔 {s.sfx ? 'On' : 'Off'}</button>
-      <input aria-label="Volume" className="min-w-0 flex-1 accent-pink-400" type="range" min="0" max="1" step="0.05" value={s.volume} onChange={(e) => update({ ...s, volume: Number(e.target.value) })} />
+      <input aria-label="Volume" className="min-w-0 flex-1 accent-[#f27ca3]" type="range" min="0" max="1" step="0.05" value={s.volume} onChange={(e) => update({ ...s, volume: Number(e.target.value) })} />
     </div>
   );
 }
@@ -87,7 +87,7 @@ export function Reactions() {
   }), []);
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-32 z-50 flex flex-col items-center gap-2">
-      {items.map((i) => <div key={i.id} className="rise rounded-full bg-white px-4 py-2 text-lg font-bold text-slate-900 shadow-xl">{i.r}</div>)}
+      {items.map((i) => <div key={i.id} className="rise rounded-full border-2 border-blush bg-white px-4 py-2 text-lg font-bold text-cocoa shadow-xl">{i.r}</div>)}
     </div>
   );
 }
@@ -98,7 +98,7 @@ export function ReactionBar() {
     <div className="relative">
       <button className="chip text-base" aria-label="Send a reaction" onPointerDown={(e) => e.preventDefault()} onClick={() => setOpen(!open)}>💬</button>
       {open && (
-        <div className="pop-in absolute right-0 top-9 z-30 flex w-64 flex-wrap gap-1 rounded-2xl bg-[#2b1e5c] p-2 shadow-2xl">
+        <div className="pop-in absolute right-0 top-9 z-30 flex w-64 flex-wrap gap-1 rounded-3xl border-2 border-white bg-cream p-2 shadow-2xl">
           {REACTIONS.map((r) => <button key={r} className="chip" onPointerDown={(e) => e.preventDefault()} onClick={() => { send({ t: 'react', r }); setOpen(false); }}>{r}</button>)}
         </div>
       )}

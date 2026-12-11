@@ -4,6 +4,7 @@ import { accuracy, advance, alive, levelAt, newZPlayer, typeKey, type Enemy, typ
 import { move, subscribe } from '../net';
 import { sfx } from '../audio';
 import type { MatchInfo } from '../ui';
+import { drawSpace } from './space';
 
 const COLORS = { basic: '#4cc9f0', fast: '#ffd166', armored: '#b794ff', boss: '#ff5d8f' };
 
@@ -57,10 +58,7 @@ export default function Ztype({ info }: { info: MatchInfo }) {
       if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); }
       const c = el.getContext('2d')!;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.fillStyle = '#0c0a24';
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = '#ffffff88';
-      for (let i = 0; i < 50; i++) c.fillRect((i * 97) % w, (i * 53 + stamp / (20 + (i % 4) * 12)) % h, 1.5, 1.5);
+      drawSpace(c, w, h, stamp, dpr);
       const ship = { x: w / 2, y: h - 18 };
       const px = (e: { x: number; y: number }) => ({ x: Math.max(50, Math.min(w - 50, e.x * w)), y: 14 + e.y * (h - 54) });
       c.textAlign = 'center';
@@ -105,14 +103,14 @@ export default function Ztype({ info }: { info: MatchInfo }) {
   const { me, them, time, focused } = hud;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1" onPointerDown={(e) => { if (!(e.target as Element).closest('button')) { e.preventDefault(); field.current?.focus(); } }}>
-      <div className="flex justify-between text-sm font-bold">
+      <div className="flex justify-between px-1 text-sm font-extrabold">
         <span>You {me.score}</span><span>⏱ {Math.max(0, Math.ceil(ZTYPE.seconds - time / 1000))}s</span><span>{info.players[1 - info.seat].username} {them.score}</span>
       </div>
-      <div className="flex justify-between text-xs opacity-80">
+      <div className="flex justify-between px-1 text-xs font-bold text-cocoa-soft">
         <span>{'❤️'.repeat(me.health) || '💀'}</span><span>Combo ×{me.combo}</span><span>{accuracy(me)}%</span><span>Lv {levelAt(time)}</span>
         <span>{them.health > 0 ? `them ❤${them.health}` : 'them 💀'}</span>
       </div>
-      <canvas ref={canvas} className="min-h-0 w-full flex-1 rounded-2xl" />
+      <canvas ref={canvas} className="min-h-0 w-full flex-1 rounded-3xl border-4 border-white shadow-[0_8px_24px_rgba(143,118,224,0.3)]" />
       <input ref={field} aria-label="Type the words" className="field !py-2 text-center" placeholder={focused ? 'Type the words…' : 'Tap here to type'}
         autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" inputMode="text"
         onChange={(e) => { press.current(e.target.value); e.target.value = ''; }} />

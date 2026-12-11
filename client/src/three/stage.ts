@@ -39,6 +39,11 @@ export class Stage {
   private look = new T.Vector3();
   private observer: ResizeObserver;
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Places where scenery must not be put (the arena, or the road in Yeet). */
+  keepClear: (x: number, z: number) => boolean = (x, z) => Math.hypot(x, z) < 5.4;
+  /** Places where small ground details (flowers, rocks) must not be put. */
+  detailClear: (x: number, z: number) => boolean = (x, z) => Math.hypot(x, z) < 1;
+  private clouds: { o: T.Object3D; speed: number }[] = [];
   hemi = new T.HemisphereLight(0xffffff, 0x443366, 1.7);
   sun = new T.DirectionalLight(0xfff0dd, 1.6);
 
@@ -52,6 +57,7 @@ export class Stage {
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
     this.resize();
+    this.updates.push((_t, dt) => { for (const c of this.clouds) { c.o.position.x += c.speed * dt; if (c.o.position.x > 36) c.o.position.x = -36; } });
     this.loop();
   }
 
@@ -103,6 +109,60 @@ export class Stage {
   later(seconds: number, fn: () => void) { this.tween(Math.max(0.001, seconds), () => {}, fn); }
   remove(o: T.Object3D) { this.scene.remove(o); dispose(o); }
 
+  private spot(): [number, number, number, number] {
+    for (let n = 0; n < 40; n++) {
+      // Most details go where the camera looks; the rest scatter further out.
+      const wide = Math.random() < 0.3;
+      const x = (Math.random() - 0.5) * (wide ? 34 : 9), z = wide ? -20 + Math.random() * 29 : -5 + Math.random() * 9;
+      if (!this.detailClear(x, z)) return [x, z, 0.7 + Math.random() * 0.9, Math.random() * 6.28];
+    }
+    return [40, -40, 1, 0];
+  }
+
+  /** Many copies of one small thing in a single draw call. */
+  private inst(spots: [number, number, number, number][], geo: T.BufferGeometry, material: T.Material, lift: number, colors?: number[], flat = false, stretch = 1) {
+    const im = new T.InstancedMesh(geo, material, spots.length);
+    const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3(), c = new T.Color();
+    spots.forEach(([x, z, k, ry], i) => {
+      e.set(flat ? -Math.PI / 2 : 0, flat ? 0 : ry, flat ? ry : 0);
+      q.setFromEuler(e);
+      p.set(x, flat ? 0.025 : lift * k * stretch, z);
+      s.set(k, k * stretch, k);
+      im.setMatrixAt(i, m.compose(p, q, s));
+      if (colors) im.setColorAt(i, c.setHex(colors[i % colors.length]));
+    });
+    this.scenery.add(im);
+    return im;
+  }
+
+  private decorate(theme: Theme) {
+    const spots = Array.from({ length: 110 }, () => this.spot());
+    const shifted = spots.map(([x, z, k, r]) => [x + 0.45, z + 0.3, k, r] as [number, number, number, number]);
+    const d = theme.detail;
+    if (d === 'flowers') {
+      this.inst(spots, new T.CylinderGeometry(0.012, 0.012, 0.28, 4), mat(0x3f9b5a), 0.14);
+      this.inst(spots, ball(0.075, 8), mat(0xffffff), 0.3, [0xff8fb3, 0xffe066, 0xffffff, 0xc9a7ff, 0xffa95c]);
+      this.inst(shifted, new T.ConeGeometry(0.1, 0.32, 5), mat(0x2f8f55), 0.16);
+    }
+    if (d === 'rocks') {
+      this.inst(spots, new T.DodecahedronGeometry(0.3, 0), mat(0xffffff), 0.3, [0x3a2a33, 0x4a343c, 0x2a1f26], false, 0.6);
+      this.inst(spots.slice(0, 16), new T.CircleGeometry(0.6, 12), new T.MeshBasicMaterial({ color: 0xff7b2e }), 0, undefined, true);
+    }
+    if (d === 'snow') {
+      this.inst(spots, ball(0.4, 8), mat(0xffffff), 0.4, undefined, false, 0.5);
+      this.inst(spots.slice(0, 34), new T.OctahedronGeometry(0.18), mat(0xbfe9ff, { emissive: 0x123a55 }), 0.5, undefined, false, 2.2);
+    }
+    if (d === 'sprinkles') {
+      this.inst(spots, new T.CapsuleGeometry(0.025, 0.16, 2, 4).rotateZ(Math.PI / 2), mat(0xffffff), 0.04, [0xff4d8d, 0x66d9ff, 0xffe066, 0x8cf28c, 0xb794ff]);
+      this.inst(spots.slice(0, 40), new T.SphereGeometry(0.22, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xffffff), 0, [0xff8fb3, 0x8fd8ff, 0xffe38a, 0xb9f0b0]);
+    }
+    if (d === 'shards') this.inst(spots, new T.OctahedronGeometry(0.22), mat(0xffffff, { emissive: 0x1a0a3a }), 0.4, [0xb17bff, 0x6fd6ff, 0xff8ad8], false, 1.8);
+    if (d === 'shrooms') {
+      this.inst(spots, new T.CylinderGeometry(0.05, 0.07, 0.25, 6), mat(0xf3e3c8), 0.125);
+      this.inst(spots, new T.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xffffff), 0.25, [0xe8455a, 0xff9f43, 0xff8fb3, 0xf5d76e]);
+    }
+  }
+
   setTheme(theme: Theme) {
     const c = document.createElement('canvas');
     c.width = 4; c.height = 128;
@@ -116,30 +176,75 @@ export class Stage {
     const sky = new T.CanvasTexture(c);
     sky.colorSpace = T.SRGBColorSpace;
     this.scene.background = sky;
-    this.scene.fog = new T.Fog(new T.Color(theme.sky[1]), 22, 48);
+    this.scene.fog = new T.Fog(new T.Color(theme.sky[1]), 24, 70);
 
     dispose(this.scenery);
     this.scenery.clear();
-    mesh(new T.CylinderGeometry(40, 40, 0.2, 40), mat(theme.ground), 0, -0.2, 0, this.scenery);
-    mesh(new T.CylinderGeometry(4.4, 4.7, 0.18, 40), mat(theme.ring), 0, -0.09, 0, this.scenery);
-    const rim = mesh(new T.TorusGeometry(4.4, 0.06, 6, 60), new T.MeshBasicMaterial({ color: theme.accent }), 0, 0.02, 0, this.scenery);
+    this.clouds = [];
+    const S = this.scenery;
+    const glow = (color: number, extra: T.MeshBasicMaterialParameters = {}) => new T.MeshBasicMaterial({ color, fog: false, ...extra });
+    mesh(new T.CylinderGeometry(60, 60, 0.2, 40), mat(theme.ground), 0, -0.2, 0, S);
+    mesh(new T.CylinderGeometry(4.4, 4.7, 0.18, 40), mat(theme.ring), 0, -0.09, 0, S);
+    const rim = mesh(new T.TorusGeometry(4.4, 0.06, 6, 60), new T.MeshBasicMaterial({ color: theme.accent }), 0, 0.02, 0, S);
     rim.rotation.x = Math.PI / 2;
-    for (let i = 0; i < 22; i++) {
-      const prop = makeProp(theme, i);
-      // A horseshoe behind and beside the fighters, leaving the camera's view clear.
-      const angle = Math.PI * (0.88 + (i / 21) * 1.24);
-      const radius = 6 + (i % 3) * 1.7;
-      prop.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
-      prop.scale.setScalar(0.8 + ((i * 37) % 10) / 14);
-      this.scenery.add(prop);
+
+    // Far hills or mountains, hazy with distance
+    const far = new T.Color(theme.hills[0]), near = new T.Color(theme.hills[1]);
+    for (let i = 0; i < 20; i++) {
+      const a = Math.PI * (0.78 + (i / 19) * 1.44), r = 30 + (i % 4) * 4;
+      const peak = theme.shape === 'peak';
+      const h = peak ? 9 + ((i * 7) % 6) * 1.6 : 4 + ((i * 5) % 4);
+      const w = peak ? 6 + (i % 3) * 1.5 : 8 + (i % 3) * 3;
+      const colour = far.clone().lerp(near, (i % 4) / 3).getHex();
+      const hill = mesh(peak ? new T.ConeGeometry(w, h, 6) : new T.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(colour), Math.cos(a) * r, peak ? h / 2 - 0.2 : -0.2, Math.sin(a) * r, S);
+      if (!peak) hill.scale.set(w, h, w * 0.8);
+      if (theme.cap) mesh(new T.ConeGeometry(w * 0.34, h * 0.34, 6), mat(0xffffff), 0, h * 0.33, 0, hill);
     }
+    // Sun, moon or ringed planet, with a soft halo
+    const sun = new T.Group();
+    sun.position.set(-11, 8.5, -38);
+    mesh(ball(2.3, 20), glow(theme.body), 0, 0, 0, sun);
+    mesh(ball(3.8, 16), glow(theme.body, { transparent: true, opacity: 0.18, depthWrite: false }), 0, 0, 0, sun);
+    if (theme.planet) { const ringMesh = mesh(new T.TorusGeometry(3.8, 0.13, 6, 40), glow(0xffd6f0), 0, 0, 0, sun); ringMesh.rotation.x = 1.2; ringMesh.rotation.y = 0.3; }
+    S.add(sun);
+    if (theme.night) {
+      const pts = new Float32Array(220 * 3);
+      for (let i = 0; i < 220; i++) {
+        const a = Math.random() * Math.PI * 2, el = 0.12 + Math.random() * 0.9;
+        pts.set([Math.cos(a) * Math.cos(el) * 58, Math.sin(el) * 58, -Math.abs(Math.sin(a)) * Math.cos(el) * 58 - 4], i * 3);
+      }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.BufferAttribute(pts, 3));
+      S.add(new T.Points(geo, new T.PointsMaterial({ color: 0xffffff, size: 0.35, fog: false })));
+    }
+    // Drifting clouds
+    for (let i = 0; i < 8; i++) {
+      const cloud = new T.Group();
+      const material = glow(theme.cloud, { transparent: true, opacity: 0.88 });
+      for (let k = 0; k < 4; k++) mesh(ball(1.2 + (k % 2) * 0.5, 10), material, k * 1.5 - 2, (k % 2) * 0.3, 0, cloud).scale.y = 0.6;
+      cloud.position.set(-34 + i * 9.5, 6 + (i % 3) * 3, -28 - (i % 2) * 6);
+      S.add(cloud);
+      this.clouds.push({ o: cloud, speed: 0.25 + (i % 3) * 0.15 });
+    }
+    // Scenery props in a horseshoe, with extra small ones to fill the gaps
+    for (let i = 0; i < 32; i++) {
+      const angle = Math.PI * (0.88 + (i / 31) * 1.24);
+      const radius = 6 + (i % 3) * 1.7 + (i % 2) * 0.8;
+      const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
+      if (this.keepClear(x, z)) continue;
+      const prop = makeProp(theme, i);
+      prop.position.set(x, 0, z);
+      prop.scale.setScalar((i % 4 === 3 ? 0.55 : 0.8) + ((i * 37) % 10) / 14);
+      S.add(prop);
+    }
+    this.decorate(theme);
     const pts = new Float32Array(120 * 3);
     for (let i = 0; i < 120; i++) pts.set([(Math.random() - 0.5) * 18, Math.random() * 7, (Math.random() - 0.6) * 14], i * 3);
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.BufferAttribute(pts, 3));
     this.air = new T.Points(geo, new T.PointsMaterial({ color: theme.air, size: 0.07, transparent: true, opacity: 0.85 }));
     this.fall = theme.fall;
-    this.scenery.add(this.air);
+    S.add(this.air);
   }
 
   // ---- effects ----

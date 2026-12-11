@@ -102,13 +102,13 @@ export default function Spell({ info }: { info: MatchInfo }) {
   const fighter = (seat: 0 | 1, flip: boolean) => {
     const f = state!.fighters[seat];
     return (
-      <div className={`w-[47%] rounded-xl bg-black/50 px-2 py-1 ${state!.turn === seat ? 'ring-2 ring-yellow-300' : ''}`}>
+      <div className={`w-[47%] rounded-2xl border-2 border-white bg-white/85 px-2 py-1 text-cocoa shadow-md ${state!.turn === seat ? 'ring-2 ring-[#ffb02e]' : ''}`}>
         <div className={`flex justify-between gap-1 text-[11px] font-bold leading-4 ${flip ? 'flex-row-reverse' : ''}`}>
           <span className="truncate">{seat === info.seat ? 'You' : info.players[seat].username}</span>
           <span className="whitespace-nowrap">{f.shield ? `🛡${f.shield} ` : ''}{f.poison ? `☠${f.poison} ` : ''}{f.chilled ? '❄ ' : ''}{f.hp} HP</span>
         </div>
-        <div className={`flex h-2 overflow-hidden rounded-full bg-black/50 ${flip ? 'justify-end' : ''}`}><div className="h-full bg-gradient-to-r from-rose-500 to-pink-400 transition-all duration-500" style={{ width: `${(f.hp / SPELL.maxHp) * 100}%` }} /></div>
-        <div className={`mt-0.5 flex h-1 overflow-hidden rounded-full bg-black/50 ${flip ? 'justify-end' : ''}`} title={`${f.mana} mana`}><div className="h-full bg-sky-400 transition-all duration-500" style={{ width: `${(f.mana / SPELL.maxMana) * 100}%` }} /></div>
+        <div className={`flex h-2 overflow-hidden rounded-full bg-rose-100 ${flip ? 'justify-end' : ''}`}><div className="h-full bg-gradient-to-r from-[#f0527f] to-[#ff9ec2] transition-all duration-500" style={{ width: `${(f.hp / SPELL.maxHp) * 100}%` }} /></div>
+        <div className={`mt-0.5 flex h-1.5 overflow-hidden rounded-full bg-sky-100 ${flip ? 'justify-end' : ''}`} title={`${f.mana} mana`}><div className="h-full bg-gradient-to-r from-[#4cb5f5] to-[#8fd8ff] transition-all duration-500" style={{ width: `${(f.mana / SPELL.maxMana) * 100}%` }} /></div>
       </div>
     );
   };
@@ -120,20 +120,20 @@ export default function Spell({ info }: { info: MatchInfo }) {
         {state && me && (
           <>
             <div className="absolute inset-x-2 top-1 flex justify-between">{fighter(info.seat, false)}{fighter((1 - info.seat) as 0 | 1, true)}</div>
-            <div className="absolute inset-x-0 bottom-1 flex items-end justify-between px-3 text-sm font-bold drop-shadow-[0_1px_2px_#000]" aria-live="polite">
-              <span className="chip !bg-black/55">{state.turn === info.seat ? '✨ Your turn' : `${info.players[state.turn].username}'s turn`}</span>
-              <span className="text-[11px] opacity-80">{THEMES[info.theme % THEMES.length].name}</span>
-              <span className={`chip !bg-black/55 ${left <= 5 ? 'text-rose-300' : ''}`}>⏱ {left}s</span>
+            <div className="absolute inset-x-0 bottom-1 flex items-end justify-between px-3 text-sm font-bold" aria-live="polite">
+              <span className="chip">{state.turn === info.seat ? '✨ Your turn' : `${info.players[state.turn].username}'s turn`}</span>
+              <span className="chip !py-0.5 !text-[11px]">{THEMES[info.theme % THEMES.length].name}</span>
+              <span className={`chip ${left <= 5 ? '!text-rose-600' : ''}`}>⏱ {left}s</span>
             </div>
           </>
         )}
       </div>
-      <div className="bg-black/40 px-2 pt-1">
-        <div className="h-5 truncate text-center text-xs font-bold text-yellow-200">{callout || state?.log.at(-1)}</div>
+      <div className="rounded-t-[1.75rem] bg-white/60 px-2 pt-1 backdrop-blur-sm">
+        <div className="h-5 truncate text-center text-xs font-extrabold text-petal-deep">{callout || state?.log.at(-1)}</div>
         <div className={`mx-auto grid grid-cols-7 gap-1 ${shake ? 'shake' : ''}`} style={{ touchAction: 'none', width: 'min(100%, 47dvh)' }} onPointerMove={drift} onPointerUp={() => (drag.current = null)}>
           {board.map((s, i) => (
             <button key={i} aria-label={`${s} tile ${i + 1}`} data-tile={i} onPointerDown={(e) => { (e.target as Element).releasePointerCapture?.(e.pointerId); down(i, e); }}
-              className={`aspect-square rounded-xl bg-gradient-to-br text-[clamp(1rem,min(7vw,3.4dvh),1.9rem)] leading-none ${LOOK[s][1]} ${selected === i ? 'scale-110 ring-4 ring-white' : ''} ${cleared.includes(i) ? 'vanish' : ''}`}>
+              className={`aspect-square rounded-xl bg-gradient-to-br text-[clamp(1rem,min(7vw,3.4dvh),1.9rem)] leading-none ${LOOK[s][1]} ${selected === i ? 'scale-110 ring-4 ring-petal-deep' : ''} ${cleared.includes(i) ? 'vanish' : ''}`}>
               {LOOK[s][0]}
             </button>
           ))}

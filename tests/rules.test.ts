@@ -75,5 +75,5 @@ test('spider: every level has obstacles, and the road is clear often enough', as
     assert.ok(clear / 6000 > 0.4 && longest < 1800);
     counts.push(SPIDER[level].obstacles.length);
   }
-  assert.deepEqual(counts, [1, 2, 3]);
+  assert.deepEqual(counts, [2, 3, 4]);
 });
